@@ -1,0 +1,9 @@
+(function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.VotoCore=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  function clamp(value,min,max){return Math.min(max,Math.max(min,value));}
+  function weightedStats(grades){var valid=(grades||[]).filter(function(x){return Number.isFinite(x.grade)&&Number.isFinite(x.weight)&&x.weight>0;});var weight=valid.reduce(function(s,x){return s+x.weight;},0);var sum=valid.reduce(function(s,x){return s+x.grade*x.weight;},0);return{sum:sum,weight:weight,average:weight?sum/weight:null};}
+  function plan(grades,remainingWeights,target){var stats=weightedStats(grades);var rw=(remainingWeights||[]).filter(function(x){return Number.isFinite(x)&&x>0;}).reduce(function(a,b){return a+b;},0);var total=stats.weight+rw;var needed=rw?(target*total-stats.sum)/rw:null;var best=total?(stats.sum+6*rw)/total:null;var worst=total?(stats.sum+1*rw)/total:null;return{current:stats.average,currentWeight:stats.weight,remainingWeight:rw,needed:needed,best:best,worst:worst,possible:needed!==null&&needed<=6,already:stats.average!==null&&stats.average>=target};}
+  function roundGrade(value,step){if(!Number.isFinite(value))return null;var s=Number(step);return s>0?Math.round(value/s)*s:value;}
+  function gradeFromPoints(earned,max,formula,threshold){if(!(max>0))return null;var ratio=clamp(earned/max,0,1);if(formula==='pass'){var t=clamp(Number(threshold)/100,.01,.99);return ratio<=t?1+3*(ratio/t):4+2*((ratio-t)/(1-t));}return 1+5*ratio;}
+  function extraWeightAtSix(grades,remainingWeights,target){var p=plan(grades,remainingWeights,target);if(p.best===null||p.best>=target)return 0;var numerator=target*(p.currentWeight+p.remainingWeight)-weightedStats(grades).sum-6*p.remainingWeight;return Math.max(0,numerator/(6-target));}
+  return{weightedStats:weightedStats,plan:plan,roundGrade:roundGrade,gradeFromPoints:gradeFromPoints,extraWeightAtSix:extraWeightAtSix};
+});
